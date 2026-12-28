@@ -1,2 +1,82 @@
-# beshael-maison-backend
-# beshael-maison-backend
+# Beshael Backend
+
+API for the Beshael jewellery app. Users browse the jewellery collections. Admins manage them and create GST invoices.
+
+**Built with:** Node.js, Express 5, MongoDB (Mongoose), JWT
+
+## Setup
+
+You need Node.js and MongoDB running on your computer.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a `.env` file in this folder:
+
+   ```env
+   PORT=4000
+   MONGO_URL=mongodb://127.0.0.1:27017/beshael
+   JWT_SECRET=put-a-long-random-value-here
+   ```
+
+   This makes a random value for `JWT_SECRET`:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+
+3. Start the server:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open http://localhost:4000/health. It should say "Beshael API is working".
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `npm run dev` | Starts the server and restarts it when the code changes |
+| `npm run make-admin -- someone@example.com` | Turns an existing account into an admin |
+
+## Auth routes
+
+| Route | Send | Get back |
+|---|---|---|
+| `POST /api/auth/register` | name, email, mobile, password | user, accessToken, refreshToken |
+| `POST /api/auth/login` | email, password | user, accessToken, refreshToken |
+| `POST /api/auth/refresh` | refreshToken | accessToken |
+| `POST /api/auth/logout` | refreshToken | message |
+| `GET /api/auth/me` | access token | user |
+
+- Send the access token in a header: `Authorization: Bearer <accessToken>`
+- The access token lasts 15 minutes. The refresh token lasts 30 days.
+- New accounts always have the role `user`.
+- Temporary emails like yopmail cannot create an account. Run `npm update disposable-email-domains-js` now and then to get the newest list, or add a domain yourself in `utils/temporaryEmail.js`.
+- After 5 wrong passwords, login for that email is blocked for up to 15 minutes.
+- Errors look like `{ "message": "...", "errors": { "email": "..." } }`. `errors` is only there for form fields.
+
+## Folders
+
+| Folder | What is inside |
+|---|---|
+| `models` | Database models: User, Session |
+| `routes` | API routes |
+| `middleware` | Sign-in check, admin check, login limit, error replies |
+| `utils` | Tokens, form checks, temporary email check |
+| `scripts` | make-admin |
+
+## Modules
+
+- [x] Setup
+- [x] Auth and Users (without Forgot Password)
+- [ ] Jewellery Types and Variables
+- [ ] Collections
+- [ ] Photo Upload
+- [ ] Billing Settings
+- [ ] Gold Rates
+- [ ] Invoices

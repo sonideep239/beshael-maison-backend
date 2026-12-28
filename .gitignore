@@ -1,0 +1,13 @@
+# Installed packages (npm install brings them back)
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Mac system files
+.DS_Store
