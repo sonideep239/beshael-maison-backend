@@ -1,11 +1,11 @@
 import HttpError from './HttpError.js'
 import { isTemporaryEmail } from './temporaryEmail.js'
+import { text, throwIfAny } from './validate.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@.]+$/
 const MIN_PASSWORD = 8
 const MAX_PASSWORD_BYTES = 72 // bcrypt ignores everything after this
 
-const text = value => (typeof value === 'string' ? value.trim() : '')
 const rawText = value => (typeof value === 'string' ? value : '')
 
 // Same rules as the app's Create Account screen
@@ -50,10 +50,4 @@ export function readRefreshToken(body = {}) {
     const refreshToken = text(body.refreshToken)
     if (!refreshToken) throw new HttpError(400, 'refreshToken is required')
     return refreshToken
-}
-
-// `message` is the first problem, for the app's pop-up; `errors` has them all by field
-function throwIfAny(errors) {
-    const [first] = Object.values(errors)
-    if (first) throw new HttpError(400, first, errors)
 }

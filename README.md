@@ -42,6 +42,7 @@ You need Node.js and MongoDB running on your computer.
 |---|---|
 | `npm run dev` | Starts the server and restarts it when the code changes |
 | `npm run make-admin -- someone@example.com` | Turns an existing account into an admin |
+| `npm run seed-master` | Adds the starter jewellery types and variables to a new database. Safe to run twice, but it brings back starter names you deleted or renamed |
 
 ## Auth routes
 
@@ -60,21 +61,41 @@ You need Node.js and MongoDB running on your computer.
 - After 5 wrong passwords, login for that email is blocked for up to 15 minutes.
 - Errors look like `{ "message": "...", "errors": { "email": "..." } }`. `errors` is only there for form fields.
 
+## Jewellery type and variable routes
+
+**Admin only.** Every route needs the access token of an admin. Without a token the answer is 401, and for a normal user it is 403.
+
+| Route | Send | Get back |
+|---|---|---|
+| `GET /api/jewellery-types` | - | jewelleryTypes |
+| `POST /api/jewellery-types` | name | jewelleryType |
+| `PUT /api/jewellery-types/:id` | name | jewelleryType |
+| `DELETE /api/jewellery-types/:id` | - | message |
+| `GET /api/variables` | - | variables |
+| `POST /api/variables` | name, examples | variable |
+| `PUT /api/variables/:id` | name, examples | variable |
+| `DELETE /api/variables/:id` | - | message |
+
+- `examples` is a list of text, like `["Ruby", "Emerald"]`.
+- `PUT` replaces every field, so always send the examples too. Without them, the variable's examples are removed.
+- Names are unique, and capital letters do not make a new name: "ring" and "Ring" are the same.
+- All rules and errors are in `docs/jewellery-types-and-variables.md`.
+
 ## Folders
 
 | Folder | What is inside |
 |---|---|
-| `models` | Database models: User, Session |
+| `models` | Database models: User, Session, JewelleryType, Variable |
 | `routes` | API routes |
 | `middleware` | Sign-in check, admin check, login limit, error replies |
 | `utils` | Tokens, form checks, temporary email check |
-| `scripts` | make-admin |
+| `scripts` | make-admin, seed-master |
 
 ## Modules
 
 - [x] Setup
 - [x] Auth and Users (without Forgot Password)
-- [ ] Jewellery Types and Variables
+- [x] Jewellery Types and Variables
 - [ ] Collections
 - [ ] Photo Upload
 - [ ] Billing Settings

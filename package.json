@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch --env-file=.env server.js",
-    "make-admin": "node --env-file=.env scripts/make-admin.js"
+    "make-admin": "node --env-file=.env scripts/make-admin.js",
+    "seed-master": "node --env-file=.env scripts/seed-master.js"
   },
   "keywords": [],
   "type": "module",
