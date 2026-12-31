@@ -7,6 +7,7 @@ import Session from './models/Session.js'
 import User from './models/User.js'
 import Variable from './models/Variable.js'
 import authRoutes from './routes/auth.js'
+import billingConfigRoutes from './routes/billingConfig.js'
 import jewelleryTypeRoutes from './routes/jewelleryTypes.js'
 import variableRoutes from './routes/variables.js'
 
@@ -22,6 +23,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/jewellery-types', jewelleryTypeRoutes)
 app.use('/api/variables', variableRoutes)
+app.use('/api/billing-config', billingConfigRoutes)
 
 app.use(notFound)
 app.use(handleError)

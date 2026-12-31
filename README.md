@@ -81,11 +81,30 @@ You need Node.js and MongoDB running on your computer.
 - Names are unique, and capital letters do not make a new name: "ring" and "Ring" are the same.
 - All rules and errors are in `docs/jewellery-types-and-variables.md`.
 
+## Configuration (billing settings) routes
+
+**Admin only**, also `GET`. The shop has one set of settings, shared by all admins.
+
+| Route | Send | Get back |
+|---|---|---|
+| `GET /api/billing-config` | - | billingConfig |
+| `PUT /api/billing-config/labour` | mode, amounts | billingConfig |
+| `PUT /api/billing-config/gst` | ratePercent, hsnCode | billingConfig |
+| `PUT /api/billing-config/charges` | hallmarkPerPiece, roundOff | billingConfig |
+| `PUT /api/billing-config/business` | name, gstin | billingConfig |
+| `PUT /api/billing-config/bank` | accountHolder, accountNumber, ifsc, branch, accountType | billingConfig |
+
+- Every answer has all five sections. Until an admin saves something, they are the defaults.
+- `PUT` replaces the whole section, so always send every field of it. The other four sections do not change.
+- Send numbers as numbers, not in quotes. The HSN code and the account number are text, like `"7113"`.
+- Bank details are all or nothing. Send the four text fields empty to take them off the invoices. Only the branch is optional.
+- All rules and errors are in `docs/configuration.md`.
+
 ## Folders
 
 | Folder | What is inside |
 |---|---|
-| `models` | Database models: User, Session, JewelleryType, Variable |
+| `models` | Database models: User, Session, JewelleryType, Variable, BillingConfig |
 | `routes` | API routes |
 | `middleware` | Sign-in check, admin check, login limit, error replies |
 | `utils` | Tokens, form checks, temporary email check |
@@ -98,6 +117,6 @@ You need Node.js and MongoDB running on your computer.
 - [x] Jewellery Types and Variables
 - [ ] Collections
 - [ ] Photo Upload
-- [ ] Billing Settings
+- [x] Billing Settings
 - [ ] Gold Rates
 - [ ] Invoices
