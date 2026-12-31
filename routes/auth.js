@@ -1,18 +1,24 @@
-import bcrypt from 'bcryptjs'
 import { Router } from 'express'
 
-import { limitWrongLogins, requireAuth } from '../middleware/auth.js'
+import { limitResetEmails, limitWrongLogins, requireAuth } from '../middleware/auth.js'
 import Session from '../models/Session.js'
 import User from '../models/User.js'
 import HttpError from '../utils/HttpError.js'
-import { createAccessToken, hashRefreshToken, startSession } from '../utils/tokens.js'
-import { readLoginForm, readRefreshToken, readRegisterForm } from '../utils/validateAuth.js'
+import { canSendMail } from '../utils/mailer.js'
+import { sendResetLink } from '../utils/passwordReset.js'
+import { hashPassword, isRightPassword } from '../utils/passwords.js'
+import { createAccessToken, hashToken, startSession } from '../utils/tokens.js'
+import {
+    readForgotPasswordForm,
+    readLoginForm,
+    readRefreshToken,
+    readRegisterForm,
+} from '../utils/validateAuth.js'
 
-const HASH_ROUNDS = 12
 const DUPLICATE_KEY = 11000
 
 // Compared against when the email is unknown, so both kinds of wrong login take the same time
-const UNKNOWN_USER_HASH = await bcrypt.hash('no account has this password', HASH_ROUNDS)
+const UNKNOWN_USER_HASH = await hashPassword('no account has this password')
 
 const router = Router()
 
@@ -21,7 +27,7 @@ router.post('/register', async (req, res) => {
     const { name, email, mobile, password } = readRegisterForm(req.body)
 
     if (await User.exists({ email })) throw emailTaken()
-    const passwordHash = await bcrypt.hash(password, HASH_ROUNDS)
+    const passwordHash = await hashPassword(password)
 
     let user
     try {
@@ -39,7 +45,7 @@ router.post('/login', limitWrongLogins, async (req, res) => {
     const { email, password } = readLoginForm(req.body)
 
     const user = await User.findOne({ email }).select('+passwordHash')
-    const passwordIsRight = await bcrypt.compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH)
+    const passwordIsRight = await isRightPassword(password, user?.passwordHash ?? UNKNOWN_USER_HASH)
     if (!user || !passwordIsRight) throw new HttpError(401, 'Email or password is incorrect')
 
     res.json({ user: user.toPublic(), ...(await startSession(user)) })
@@ -47,7 +53,7 @@ router.post('/login', limitWrongLogins, async (req, res) => {
 
 // Swaps a refresh token for a new access token
 router.post('/refresh', async (req, res) => {
-    const tokenHash = hashRefreshToken(readRefreshToken(req.body))
+    const tokenHash = hashToken(readRefreshToken(req.body))
 
     const session = await Session.findOne({ tokenHash, expiresAt: { $gt: new Date() } }).populate('user')
     if (!session?.user) throw new HttpError(401, 'Please sign in again')
@@ -57,8 +63,19 @@ router.post('/refresh', async (req, res) => {
 
 // Needs only the refresh token, so signing out still works after the access token has expired
 router.post('/logout', async (req, res) => {
-    await Session.deleteOne({ tokenHash: hashRefreshToken(readRefreshToken(req.body)) })
+    await Session.deleteOne({ tokenHash: hashToken(readRefreshToken(req.body)) })
     res.json({ message: 'Signed out' })
+})
+
+// Emails a link to the page in routes/resetPassword.js
+router.post('/forgot-password', limitResetEmails, (req, res) => {
+    const { email } = readForgotPasswordForm(req.body)
+    if (!canSendMail) throw new HttpError(503, 'Password reset is not available right now. Please try again later.')
+
+    // The same answer, just as fast, for every email. Otherwise anyone could find out who has an account.
+    res.json({ message: 'If an account exists for this email, we have sent a reset link.' })
+
+    sendResetLink(email).catch(err => console.error(`Could not send a reset link: ${err.message}`))
 })
 
 router.get('/me', requireAuth, (req, res) => {

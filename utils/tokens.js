@@ -14,21 +14,27 @@ export function createAccessToken(user) {
     })
 }
 
-// Returns the user id inside the token. Throws when the token is wrong or expired.
+// Returns the user id inside the token, and when it was made (in seconds). Throws when the token is wrong or expired.
 export function readAccessToken(token) {
-    return jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }).sub
+    const { sub, iat } = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] })
+    return { userId: sub, issuedAt: iat }
 }
 
-export function hashRefreshToken(token) {
+// For refresh tokens and reset links
+export function createRandomToken() {
+    return crypto.randomBytes(32).toString('base64url')
+}
+
+export function hashToken(token) {
     return crypto.createHash('sha256').update(token).digest('hex')
 }
 
 // Signs the user in on one phone
 export async function startSession(user) {
-    const refreshToken = crypto.randomBytes(32).toString('base64url')
+    const refreshToken = createRandomToken()
     await Session.create({
         user: user._id,
-        tokenHash: hashRefreshToken(refreshToken),
+        tokenHash: hashToken(refreshToken),
         expiresAt: new Date(Date.now() + SESSION_LIFE_MS),
     })
     return { accessToken: createAccessToken(user), refreshToken }

@@ -20,6 +20,15 @@ You need Node.js and MongoDB running on your computer.
    PORT=4000
    MONGO_URL=mongodb://127.0.0.1:27017/beshael
    JWT_SECRET=put-a-long-random-value-here
+
+   # Start of the links in emails
+   APP_URL=http://localhost:4000
+
+   # The mailbox that sends the emails
+   SMTP_HOST=smtp.hostinger.com
+   SMTP_PORT=465
+   SMTP_USER=info@beshael.com
+   SMTP_PASS='password-of-that-mailbox'
    ```
 
    This makes a random value for `JWT_SECRET`:
@@ -35,6 +44,8 @@ You need Node.js and MongoDB running on your computer.
    ```
 
 4. Open http://localhost:4000/health. It should say "Beshael API is working".
+
+When the server starts, it also says if emails work: "Emails are on", "Emails are OFF" (something is missing from `.env`) or "Emails do NOT work" (with the reason, like a wrong password).
 
 ## Commands
 
@@ -52,6 +63,7 @@ You need Node.js and MongoDB running on your computer.
 | `POST /api/auth/login` | email, password | user, accessToken, refreshToken |
 | `POST /api/auth/refresh` | refreshToken | accessToken |
 | `POST /api/auth/logout` | refreshToken | message |
+| `POST /api/auth/forgot-password` | email | message |
 | `GET /api/auth/me` | access token | user |
 
 - Send the access token in a header: `Authorization: Bearer <accessToken>`
@@ -60,6 +72,24 @@ You need Node.js and MongoDB running on your computer.
 - Temporary emails like yopmail cannot create an account. Run `npm update disposable-email-domains-js` now and then to get the newest list, or add a domain yourself in `utils/temporaryEmail.js`.
 - After 5 wrong passwords, login for that email is blocked for up to 15 minutes.
 - Errors look like `{ "message": "...", "errors": { "email": "..." } }`. `errors` is only there for form fields.
+
+### Forgot password
+
+1. The app sends the email address to `POST /api/auth/forgot-password`.
+2. The user gets an email with a "Reset password" button.
+3. The button opens `/reset-password` in the browser, where they choose a new password.
+4. They sign in to the app with the new password.
+
+- The link works once, for 30 minutes. A new link cancels the old one.
+- The answer is the same when no account uses the email, so nobody can find out who has an account.
+- A reset signs the user out on every phone. It also ends the wait after 5 wrong passwords.
+- One email can get 3 links in 15 minutes, and one address (IP) can ask for 20. After that the answer is 429.
+- Without the mail settings in `.env` the answer is 503. If sending fails, the reason is in the server's log.
+
+**On the live server:**
+
+- Set `APP_URL` to the real https address. A `localhost` link only opens on the computer that runs the API.
+- If the API runs behind a proxy (most hosting does), set Express's `trust proxy`. Otherwise all users count as one address for the limits.
 
 ## Jewellery type and variable routes
 
@@ -104,16 +134,17 @@ You need Node.js and MongoDB running on your computer.
 
 | Folder | What is inside |
 |---|---|
-| `models` | Database models: User, Session, JewelleryType, Variable, BillingConfig |
-| `routes` | API routes |
-| `middleware` | Sign-in check, admin check, login limit, error replies |
-| `utils` | Tokens, form checks, temporary email check |
+| `models` | Database models: User, Session, PasswordReset, JewelleryType, Variable, BillingConfig |
+| `routes` | API routes, and the reset password page |
+| `middleware` | Sign-in check, admin check, login and reset email limits, error replies |
+| `utils` | Tokens, passwords, sending emails, form checks, temporary email check |
+| `views` | The reset password email and page |
 | `scripts` | make-admin, seed-master |
 
 ## Modules
 
 - [x] Setup
-- [x] Auth and Users (without Forgot Password)
+- [x] Auth and Users
 - [x] Jewellery Types and Variables
 - [ ] Collections
 - [ ] Photo Upload

@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema(
         email: { type: String, required: true, unique: true, lowercase: true, trim: true },
         mobile: { type: String, required: true }, // 10 digits, without +91
         passwordHash: { type: String, required: true, select: false },
+        passwordChangedAt: Date, // empty until the first password reset
         role: { type: String, enum: ['user', 'admin'], default: 'user' },
     },
     { timestamps: true },
